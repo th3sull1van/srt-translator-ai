@@ -49,6 +49,7 @@ npm run dev        # dev (Turbopack)
 npm run build      # build de produção
 npm run start      # serve produção
 npm run lint       # eslint
+npm test           # executa suíte de testes com vitest
 npm run db:generate # drizzle-kit generate
 npm run db:migrate  # tsx src/db/migrate.ts (tabelas são criadas via CREATE TABLE IF NOT EXISTS no primeiro acesso)
 ```
@@ -72,6 +73,7 @@ src/
 ├── application/              # runner de tradução, serviços
 ├── infrastructure/llm/       # provider OpenAI-compatible
 └── lib/srt/                  # parser, serializer, markup
+tests/                        # Testes automatizados de unidade e integração (vitest)
 ```
 
 ## Licença

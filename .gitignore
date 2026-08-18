@@ -4,6 +4,8 @@ node_modules
 out
 dist
 build
+coverage
+.vitest
 
 # DB (dev local com SQLite)
 *.db

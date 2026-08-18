@@ -51,6 +51,7 @@ npm run dev        # dev (Turbopack)
 npm run build      # production build
 npm run start      # serve production
 npm run lint       # eslint
+npm test           # run test suite with vitest
 npm run db:generate # drizzle-kit generate
 npm run db:migrate  # tsx src/db/migrate.ts (tables are created via CREATE TABLE IF NOT EXISTS on first access)
 ```
@@ -74,6 +75,7 @@ src/
 ├── application/              # translation runner, services
 ├── infrastructure/llm/       # OpenAI-compatible provider
 └── lib/srt/                  # parser, serializer, markup
+tests/                        # Automated unit & integration tests (vitest)
 ```
 
 ## Agent Law
