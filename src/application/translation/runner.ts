@@ -118,7 +118,10 @@ async function runLoop(sessionId: string){
             const missing = ids.filter(id=> !res.translations.some((t:any)=>t.id===id));
             // attempt repair by re-asking only missing
             if (missing.length>0 && missing.length < ids.length) {
-              const repairReq = { ...llmReq, entries: batchEntries.filter((e:any)=> missing.includes(e.id)).map((e:any)=>({id:e.id, text:e.rawText})) };
+              const repairReq = {
+                ...llmReq,
+                entries: batchEntries.filter((e:any)=> missing.includes(e.id)).map((e:any)=>({ id:e.id, text: prepared.get(e.id)?.textForLLM ?? e.rawText }))
+              };
               const repairRes = await provider.translate(repairReq as any);
               const merged = [...res.translations, ...repairRes.translations];
               const v2 = validateTranslationResponse({ translations: merged as any }, ids);
@@ -157,16 +160,39 @@ async function runLoop(sessionId: string){
       // update subtitles: rebuild markup preservation
       for (const t of translations) {
         const orig = batchEntries.find((e:any)=> e.id===t.id);
+        if (!orig) continue;
         const restored = restoreAfterTranslation(t.text, prepared.get(t.id)?.placeholders ?? []);
         const finalText = rebuildWithTranslation(orig.rawText, restored);
         await db.update(subtitles).set({ translatedText: finalText, status:"TRANSLATED", updatedAt: new Date().toISOString() }).where(eq(subtitles.id, t.id)).run();
+        
+        // Sincroniza allSubs em memória para que os próximos lotes recebam contextBefore traduzido
+        const memSub = allSubs.find((s:any)=> s.id === t.id);
+        if (memSub) {
+          memSub.translatedText = finalText;
+          memSub.status = "TRANSLATED";
+        }
       }
-      await db.update(translationBatches).set({ status:"COMPLETED", completedAt:new Date().toISOString(), inputTokens: usage?.prompt_tokens ?? inputTokens, outputTokens: usage?.completion_tokens ?? expectedOutput, error: null }).where(eq(translationBatches.id, batch.id)).run();
-      // update session progress
-      const completed = (await db.select().from(translationBatches).where(eq(translationBatches.sessionId, sessionId)).all() as any[]).filter((b:any)=>b.status==="COMPLETED").length;
+      await db.update(translationBatches).set({
+        status:"COMPLETED",
+        completedAt:new Date().toISOString(),
+        inputTokens: usage?.prompt_tokens ?? inputTokens,
+        outputTokens: usage?.completion_tokens ?? expectedOutput,
+        error: null
+      }).where(eq(translationBatches.id, batch.id)).run();
+
+      // update session progress & cumulative token usage directly from completed batches (concurrency safe)
+      const allBatches = await db.select().from(translationBatches).where(eq(translationBatches.sessionId, sessionId)).all() as any[];
+      const completedBatches = allBatches.filter((b:any)=> b.status==="COMPLETED");
+      const completed = completedBatches.length;
       const total = batches.length;
-      const tokenUsage = { input: (fresh.tokenUsage? JSON.parse(fresh.tokenUsage as any).input:0) + (usage?.prompt_tokens ?? inputTokens), output: (fresh.tokenUsage? JSON.parse(fresh.tokenUsage as any).output:0) + (usage?.completion_tokens ?? expectedOutput) };
-      await db.update(translationSessions).set({ progress: JSON.stringify({ completed, total }), tokenUsage: JSON.stringify(tokenUsage), updatedAt:new Date().toISOString() }).where(eq(translationSessions.id, sessionId)).run();
+      const totalInput = completedBatches.reduce((sum: number, b: any)=> sum + (b.inputTokens ?? 0), 0);
+      const totalOutput = completedBatches.reduce((sum: number, b: any)=> sum + (b.outputTokens ?? 0), 0);
+      const tokenUsage = { input: totalInput, output: totalOutput };
+      await db.update(translationSessions).set({
+        progress: JSON.stringify({ completed, total }),
+        tokenUsage: JSON.stringify(tokenUsage),
+        updatedAt: new Date().toISOString()
+      }).where(eq(translationSessions.id, sessionId)).run();
       await logEvent(sessionId, projectId, "BATCH_COMPLETED", { batchNumber: batch.batchNumber });
     } else {
       await db.update(translationBatches).set({ status:"FAILED", error: lastError.slice(0,2000), completedAt: new Date().toISOString() }).where(eq(translationBatches.id, batch.id)).run();
