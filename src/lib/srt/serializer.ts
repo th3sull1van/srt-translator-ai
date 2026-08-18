@@ -14,7 +14,11 @@ export function serializeSrt(entries: SubtitleEntry[], opts?: { useTranslated?: 
     lines.push(text);
     lines.push("");
   });
-  return lines.join("\n");
+  const serialized = lines.join("\n");
+  if (opts?.encoding === "utf8-bom") {
+    return "\uFEFF" + serialized;
+  }
+  return serialized;
 }
 
 export function buildExportFilename(original: string, targetLang: string, sourceLang?: string): string {

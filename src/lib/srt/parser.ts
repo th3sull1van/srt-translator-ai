@@ -25,6 +25,8 @@ export function parseSrt(input: string): ParseResult {
   let text = input.replace(/^\uFEFF/, "");
   // Normalize CRLF -> LF (preserve detection but split on LF)
   text = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  // Normalize whitespace-only lines to empty lines so \n{2,} splits correctly
+  text = text.replace(/^[ \t]+$/gm, "");
 
   if (!text.trim()) {
     issues.push({ severity: "fatal", message: "Arquivo vazio." });

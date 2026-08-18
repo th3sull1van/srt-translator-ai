@@ -59,22 +59,28 @@ export function extractTranslatable(input: string): string {
 }
 
 export function rebuildWithTranslation(original: string, translatedPlain: string): string {
-  // Placeholders que estavam no original devem ser restaurados no traduzido
-  // (caso o LLM tenha removido/alterado o sentinel — fazemos best-effort)
-  // Extraímos do original para saber quais sentinelas esperar; restaurar é no nível do batch (ver split)
-  const segs = splitMarkup(original);
-  const textSegs = segs.filter(s=>s.type==="text");
-  if (textSegs.length===0) return original;
-  if (textSegs.length===1) {
-    const idx = segs.findIndex(s=>s.type==="text");
-    return segs.map((s,i)=> i===idx ? translatedPlain : s.value).join("");
+  if (!translatedPlain || !translatedPlain.trim()) return original;
+  
+  // If translated text already has tags and they are balanced, accept it directly
+  if (hasTags(translatedPlain) && balancedTags(translatedPlain)) {
+    return translatedPlain;
   }
-  let first = true;
-  return segs.map(s=> {
-    if (s.type==="tag") return s.value;
-    if (first) { first=false; return translatedPlain; }
-    return "";
-  }).join("");
+
+  // If original had a single wrapping tag pair like <i>...</i> and translation stripped it, re-wrap
+  const trimmedOrig = original.trim();
+  const wrapMatch = trimmedOrig.match(/^<([a-zA-Z]+)[^>]*>([\s\S]*?)<\/\1>$/);
+  if (wrapMatch && !hasTags(translatedPlain)) {
+    const openTag = trimmedOrig.slice(0, trimmedOrig.indexOf(">") + 1);
+    const closeTag = trimmedOrig.slice(trimmedOrig.lastIndexOf("<"));
+    return `${openTag}${translatedPlain}${closeTag}`;
+  }
+
+  // If translation has unbalanced tags, fallback to stripped text
+  if (hasTags(translatedPlain) && !balancedTags(translatedPlain)) {
+    return extractTranslatable(translatedPlain);
+  }
+
+  return translatedPlain;
 }
 
 export function balancedTags(text: string): boolean {
@@ -99,33 +105,10 @@ export function hasMusic(text:string){ return text.includes("♪") || text.inclu
 export function hasSDH(text:string){ return /\[[^\]]+\]|\([^)]+\)/.test(text); }
 
 // Helpers para uso no runner: prepara o texto que vai ao LLM substituindo placeholders
-// por sentinelas; o prompt deve instruir que ⟦PH_n⟧ é intocável.
+// por sentinelas; o prompt instrui que ⟦PH_n⟧ e tags HTML devem ser preservadas.
 export function prepareForTranslation(rawText: string): { textForLLM: string; placeholders: Placeholder[] } {
-  // Primeiro separa tags, só placeholders dentro de segmentos de texto são substituídos
-  const segs = splitMarkup(rawText);
-  const outSegs: string[] = [];
-  const all: Placeholder[] = [];
-  let globalOffset = 0;
-  for (const s of segs) {
-    if (s.type === "tag") { outSegs.push(s.value); continue; }
-    const { safe, map } = extractPlaceholders(s.value);
-    // shift sentinel índices para serem globais únicos (já são, mas garante)
-    const shifted = map.map(m => {
-      const orig = m.sentinel;
-      const global = `⟦PH_${globalOffset++}⟧`;
-      return { sentinel: global, original: m.original, local: orig } as any;
-    });
-    let segSafe = safe;
-    for (const mm of shifted) {
-      segSafe = segSafe.split((mm as any).local).join(mm.sentinel);
-      all.push({ sentinel: mm.sentinel, original: mm.original });
-    }
-    outSegs.push(segSafe);
-  }
-  // Reconstrói mas só o texto vai ao LLM; tags ficam fora. Para o LLM, enviamos extraído:
-  const textForLLM = outSegs.filter((_,i)=> segs[i]?.type==="text").join("");
-  // Na prática o runner deve usar esse textForLLM por entrada e mapear de volta após tradução
-  return { textForLLM, placeholders: all };
+  const { safe, map } = extractPlaceholders(rawText);
+  return { textForLLM: safe, placeholders: map };
 }
 
 export function restoreAfterTranslation(translated: string, placeholders: Placeholder[]): string {
