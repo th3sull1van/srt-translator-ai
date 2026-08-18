@@ -55,11 +55,24 @@ npm run db:migrate  # tsx src/db/migrate.ts (tabelas são criadas via CREATE TAB
 
 ## Estrutura
 
-`src/app/{layout,page,projects/[id],settings} — App Router`
-`src/app/api/{projects,providers,translations}`
-`src/components/{ui,ds} — shadcn + primitives Stack/Cluster/Grid/Box`
-`src/db/{schema.ts,index.ts} — node:sqlite DatabaseSync via drizzle-orm/sqlite-proxy`
-`src/domain, application, infrastructure/llm, lib/srt`
+```
+src/
+├── app/                      # App Router
+│   ├── layout.tsx / page.tsx
+│   ├── projects/[id]/        # Detalhe do projeto + editor
+│   ├── settings/             # Configuração de providers
+│   └── api/                  # projects, providers, translations
+├── components/
+│   ├── ui/                   # shadcn (Button, Card, Badge, Select, Tooltip…)
+│   └── ds/                   # Stack, Cluster, Grid, Box, Container
+├── db/
+│   ├── schema.ts             # Schema Drizzle
+│   └── index.ts              # node:sqlite via sqlite-proxy
+├── domain/                   # subtitle, translation, project
+├── application/              # runner de tradução, serviços
+├── infrastructure/llm/       # provider OpenAI-compatible
+└── lib/srt/                  # parser, serializer, markup
+```
 
 ## Licença
 

@@ -57,15 +57,28 @@ npm run db:migrate  # tsx src/db/migrate.ts (tables are created via CREATE TABLE
 
 ## Project Structure
 
-`src/app/{layout,page,projects/[id],settings} — App Router`
-`src/app/api/{projects,providers,translations}`
-`src/components/{ui,ds} — shadcn + primitives Stack/Cluster/Grid/Box`
-`src/db/{schema.ts,index.ts} — node:sqlite DatabaseSync via drizzle-orm/sqlite-proxy`
-`src/domain, application, infrastructure/llm, lib/srt`
+```
+src/
+├── app/                      # App Router
+│   ├── layout.tsx / page.tsx
+│   ├── projects/[id]/        # Project detail + editor
+│   ├── settings/             # Provider settings
+│   └── api/                  # projects, providers, translations
+├── components/
+│   ├── ui/                   # shadcn (Button, Card, Badge, Select, Tooltip…)
+│   └── ds/                   # Stack, Cluster, Grid, Box, Container
+├── db/
+│   ├── schema.ts             # Drizzle schema
+│   └── index.ts              # node:sqlite via sqlite-proxy
+├── domain/                   # subtitle, translation, project
+├── application/              # translation runner, services
+├── infrastructure/llm/       # OpenAI-compatible provider
+└── lib/srt/                  # parser, serializer, markup
+```
 
 ## Agent Law
 
-See [AGENTS.md](AGENTS.md) (en) / [AGENTS.pt-BR.md](AGENTS.pt-BR.md) (pt-BR).
+See [AGENTS.md](AGENTS.md).
 
 ## License
 

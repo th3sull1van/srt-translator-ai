@@ -1,7 +1,5 @@
 # AGENTS.md — SRT Subtitle Translator with AI
 
-> **Português:** see [AGENTS.pt-BR.md](AGENTS.pt-BR.md)
-
 > This file is the law for any agent (human or AI) working in this repository.
 > Canonical requirements source: `PROMPT.md` (92 sections). In case of conflict, `PROMPT.md` prevails. PROMPT.md (internal) is ignored and not versioned.
 
