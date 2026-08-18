@@ -1,27 +1,29 @@
-# AGENTS.md — Tradutor de Legendas SRT com IA
+# AGENTS.md — SRT Subtitle Translator with AI
 
-> Este arquivo é a lei para qualquer agente (humano ou IA) que trabalha neste repositório.
-> Fonte canónica de requisitos: `PROMPT.md` (92 seções). Em conflito, prevalece `PROMPT.md`.
+> **Português:** see [AGENTS.pt-BR.md](AGENTS.pt-BR.md)
 
-## 1. Visão do Produto
+> This file is the law for any agent (human or AI) working in this repository.
+> Canonical requirements source: `PROMPT.md` (92 sections). In case of conflict, `PROMPT.md` prevails. PROMPT.md (internal) is ignored and not versioned.
 
-Aplicação web Next.js 16 (App Router, React, TypeScript) para tradução inteligente de arquivos `.srt` via provedores OpenAI-compatible. Tratado como app de produção — não protótipo.
+## 1. Product Vision
 
-Pipeline obrigatória (nunca enviar SRT inteiro ao LLM e esperar SRT de volta):
+Next.js 16 (App Router, React, TypeScript) web application for intelligent `.srt` file translation via OpenAI-compatible providers. Treated as a production app — not a prototype.
+
+Mandatory pipeline (never send the whole SRT to the LLM expecting SRT back):
 
 ```
-Arquivo SRT → Parser determinístico → Modelo interno → Batch Manager → Context Manager → LLM Provider → Response Validator → Atualização de entidades → Persistência → Serializer SRT → .srt final
+SRT File → Deterministic Parser → Internal Model → Batch Manager → Context Manager → LLM Provider → Response Validator → Entity Update → Persistence → SRT Serializer → final .srt
 ```
 
-## 2. Stack Obrigatória
+## 2. Required Stack
 
 - Runtime: Node.js, Next.js 16 (App Router only), React, TypeScript
-- UI: Tailwind CSS + shadcn/ui (estética limpa/produtiva, responsiva, acessível)
-- DB: SQLite + Drizzle ORM (acesso isolado em `src/db/`; preparar portabilidade para Postgres)
-- LLM: abstração `LLMProvider` compatível OpenAI (baseUrl, apiKey, model); nunca fixar URL
-- Infra: Server-Sent Events para progresso; Tailwind, Zod, etc.
+- UI: Tailwind CSS + shadcn/ui (clean, productive, responsive, accessible aesthetic)
+- DB: SQLite + Drizzle ORM (isolated access in `src/db/`; prepare portability to Postgres)
+- LLM: OpenAI-compatible `LLMProvider` abstraction (baseUrl, apiKey, model); never hardcode URL
+- Infra: Server-Sent Events for progress; Tailwind, Zod, etc.
 
-## 3. Estrutura de Diretórios
+## 3. Directory Structure
 
 ```
 src/
@@ -41,25 +43,25 @@ src/
 ├── types/
 └── config/
 ```
-Regra: pode ajustar nomes, mas preservar separação Presentation → Application → Domain → Infrastructure.
+Rule: names may be adjusted, but preserve the Presentation → Application → Domain → Infrastructure separation.
 
-## 4. Fronteira Server vs Client
+## 4. Server vs Client Boundary
 
-NUNCA enviar ao browser:
-- API Keys / credenciais LLM
-- Conexão de DB / Drizzle / filesystem / secrets
-- Qualquer valor `server-only`
+NEVER expose to the browser:
+- API Keys / LLM credentials
+- DB connection / Drizzle / filesystem / secrets
+- Any `server-only` value
 
-Fluxo LLM obrigatório: `Browser → Next Server → LLM Provider`. Nunca direto.
+Required LLM flow: `Browser → Next Server → LLM Provider`. Never direct.
 
-## 5. Segurança de Credenciais
+## 5. Credential Security
 
-- API Key no servidor, mascarada na UI (`sk-••••••••••••••••1234`), nunca em logs, respostas, Client Components ou `.srt`.
+- API Key server-only, masked in the UI (`sk-••••••••••••••••1234`), never in logs, responses, Client Components or `.srt`.
 - Provider config: `{ id, name, baseUrl, apiKey, defaultModel, enabled, createdAt, updatedAt }`.
 
-## 6. Modelo de Domínio Mínimo
+## 6. Minimal Domain Model
 
-Entidades (`Project, Subtitle, TranslationSession, TranslationBatch, Translation, Provider, Glossary, GlossaryEntry, TranslationMemory, ValidationReport, Event`):
+Entities (`Project, Subtitle, TranslationSession, TranslationBatch, Translation, Provider, Glossary, GlossaryEntry, TranslationMemory, ValidationReport, Event`):
 
 ```ts
 interface SubtitleEntry {
@@ -74,13 +76,13 @@ interface SubtitleEntry {
 }
 ```
 
-Sessão: `PENDING|PREPARING|TRANSLATING|PAUSED|CANCELLING|CANCELLED|COMPLETED|FAILED|NEEDS_REVIEW`
+Session: `PENDING|PREPARING|TRANSLATING|PAUSED|CANCELLING|CANCELLED|COMPLETED|FAILED|NEEDS_REVIEW`
 
-Projeto armazena `name, sourceFilename, sourceLang, targetLang, subtitleCount, duration, settings, status, timestamps`.
-Sessão armazena `projectId, providerId, model, settings, promptVersion, status, progress, tokenUsage, estimatedCost, timestamps`.
+Project stores `name, sourceFilename, sourceLang, targetLang, subtitleCount, duration, settings, status, timestamps`.
+Session stores `projectId, providerId, model, settings, promptVersion, status, progress, tokenUsage, estimatedCost, timestamps`.
 Batch: `sessionId, batchNumber, startSubtitle, endSubtitle, status, attempts, inputTokens, outputTokens, latency, error, timestamps`.
 
-## 7. Regras de Tradução
+## 7. Translation Rules
 
 - Parser SRT robusto: tolera CRLF/LF, UTF-8/BOM, multi-linha, tags, pequenas inconsistências; classifica erros como `fatal|recoverable|warning`; não iniciar com fatal.
 - Original imutável; nunca sobrescrever importado.
@@ -111,7 +113,7 @@ Batch: `sessionId, batchNumber, startSubtitle, endSubtitle, status, attempts, in
 - Progresso: `437/1200 36,4%` + batch/elapsed/ETA/retries/tokens/cost; streaming via SSE (fonte verdade = DB/sessão, não frontend). Filtros revisão: Todas/Não revisadas/Com erro/Editadas/Baixa confiança (heurística explícita).
 - Configuração provider: baseUrl/apiKey/model + Testar conexão (URL/auth/comunicação/endpoint/modelo) + listagem `GET /models` (atualizar/pesquisar/selecionar/manual).
 
-## 9. Comandos
+## 9. Commands
 
 ```bash
 npm install
@@ -125,9 +127,9 @@ npm run lint
 npm run test
 ```
 
-Node 20+ recomendado (testado em 24.x).
+Node 20+ recommended (tested on 24.x).
 
-## 10. Convenções de Código
+## 10. Code Conventions
 
 - TypeScript strict; App Router; Server Components por padrão, `"use client"` só quando necessário.
 - Validar entradas com Zod; nunca confiar no LLM sem validator.
@@ -138,11 +140,11 @@ Node 20+ recomendado (testado em 24.x).
 - Testes: parser/serializer/validator/batching precisam de testes unitários; adicionar gradualmente.
 - Commits: mensagens em português ou inglês, curtas e descritivas.
 
-## 11. Definição de Pronto (DoR)
+## 11. Definition of Ready (DoR)
 
 Uma feature só é "pronta" se: parser tolera BOM/CRLF, IDs estáveis, pipeline respeita ordem determinística, API keys nunca vazam ao client, validator bloqueia resposta inválida, checkpoint permite resume, export re-parseável.
 
-## 12. Tarefas Atuais (roadmap incremental)
+## 12. Current Tasks (incremental roadmap)
 
 1. [x] Bootstrap Next.js 16 + Tailwind + shadcn + Drizzle/SQLite (node:sqlite via sqlite-proxy, sem nativos)
 2. [x] Parser/Serializer/SRT lib + validator + helpers (tags, tempo, markup split)
@@ -153,7 +155,7 @@ Uma feature só é "pronta" se: parser tolera BOM/CRLF, IDs estáveis, pipeline 
 7. [x] UI Projetos/Import/Settings/Translate + Editor (busca, replace, undo/redo, filtros, atalhos)
 8. [x] Custo (estimativa, limite, preços por provider), glossário, memória, validação legibilidade (readability)
 
-## 13. Notas para Agentes
+## 13. Agent Notes
 
 - Leia `PROMPT.md` antes de codar; respeite os 92 requisitos.
 - Não iniciar tradução com erro fatal de parsing.

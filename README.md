@@ -63,6 +63,10 @@ npm run db:migrate  # tsx src/db/migrate.ts (tables are created via CREATE TABLE
 `src/db/{schema.ts,index.ts} — node:sqlite DatabaseSync via drizzle-orm/sqlite-proxy`
 `src/domain, application, infrastructure/llm, lib/srt`
 
+## Agent Law
+
+See [AGENTS.md](AGENTS.md) (en) / [AGENTS.pt-BR.md](AGENTS.pt-BR.md) (pt-BR).
+
 ## License
 
 MIT — see `LICENSE`.
