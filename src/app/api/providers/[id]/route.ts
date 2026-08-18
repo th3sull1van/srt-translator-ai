@@ -9,7 +9,7 @@ export async function PUT(req:Request, { params }: { params: Promise<{id:string}
   const patch:any={ updatedAt: new Date().toISOString() };
   if (body.name) patch.name=body.name;
   if (body.baseUrl) patch.baseUrl=body.baseUrl;
-  if (body.apiKey) patch.apiKey=body.apiKey;
+  if (body.apiKey && !body.apiKey.includes("•") && body.apiKey.trim() !== "") patch.apiKey=body.apiKey.trim();
   if (body.defaultModel) patch.defaultModel=body.defaultModel;
   if (body.enabled!==undefined) patch.enabled=body.enabled?1:0;
   await db.update(providers).set(patch).where(eq(providers.id, id)).run();

@@ -6,6 +6,7 @@ export async function GET(_req:Request, { params }: { params: Promise<{id:string
   const { id } = await params;
   const encoder=new TextEncoder();
   let closed=false;
+  let interval: NodeJS.Timeout | null = null;
   const stream=new ReadableStream({
     async start(controller){
       const send=(data:any)=> {
@@ -13,11 +14,11 @@ export async function GET(_req:Request, { params }: { params: Promise<{id:string
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch {}
       };
       let lastStatus="";
-      const interval=setInterval(async ()=>{
+      interval=setInterval(async ()=>{
         try {
           const db=getDb();
           const [session]=await db.select().from(translationSessions).where(eq(translationSessions.id, id)).all() as any[];
-          if (!session) { send({ type:"error", message:"Sessão não encontrada" }); clearInterval(interval); controller.close(); return; }
+          if (!session) { send({ type:"error", message:"Sessão não encontrada" }); if (interval) clearInterval(interval); controller.close(); return; }
           const batches=await db.select().from(translationBatches).where(eq(translationBatches.sessionId, id)).all() as any[];
           const completed=batches.filter((b:any)=>b.status==="COMPLETED").length;
           const failed=batches.filter((b:any)=>b.status==="FAILED").length;
@@ -75,16 +76,16 @@ export async function GET(_req:Request, { params }: { params: Promise<{id:string
           send(payload);
           lastStatus=session.status;
           if (["COMPLETED","CANCELLED"].includes(session.status)) {
-            setTimeout(()=> { clearInterval(interval); if(!closed) try{controller.close();}catch{} }, 5000);
+            setTimeout(()=> { if (interval) clearInterval(interval); if(!closed) try{controller.close();}catch{} }, 5000);
           }
         } catch(e:any){ send({ type:"error", message:e.message }); }
       }, 800);
       send({ type:"hello", sessionId:id });
       const origClose=controller.close.bind(controller);
       // @ts-ignore
-      controller.close=()=>{ closed=true; clearInterval(interval); return origClose(); };
+      controller.close=()=>{ closed=true; if (interval) clearInterval(interval); return origClose(); };
     },
-    cancel(){ closed=true; }
+    cancel(){ closed=true; if (interval) clearInterval(interval); }
   });
   return new Response(stream, { headers: { "Content-Type":"text/event-stream", "Cache-Control":"no-cache, no-transform", Connection:"keep-alive" } });
 }

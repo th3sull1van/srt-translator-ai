@@ -23,12 +23,23 @@ export async function POST(req:Request){
     settings: settings ? JSON.stringify(settings) : null,
     createdAt: now, updatedAt: now,
   }).run();
-  for (const e of parsed.entries) {
-    await db.insert(subtitles).values({
-      id: e.id, projectId, sequence: e.sequence, startTime: e.startTime, endTime: e.endTime,
-      rawText: e.rawText, translatedText: null, status: "PENDING",
-      metadata: JSON.stringify(e.metadata), createdAt: now, updatedAt: now,
-    }).run();
+
+  const chunkSize = 200;
+  for (let i = 0; i < parsed.entries.length; i += chunkSize) {
+    const chunk = parsed.entries.slice(i, i + chunkSize);
+    await db.insert(subtitles).values(chunk.map(e => ({
+      id: e.id,
+      projectId,
+      sequence: e.sequence,
+      startTime: e.startTime,
+      endTime: e.endTime,
+      rawText: e.rawText,
+      translatedText: null,
+      status: "PENDING",
+      metadata: JSON.stringify(e.metadata),
+      createdAt: now,
+      updatedAt: now,
+    }))).run();
   }
   return Response.json({ projectId, count: parsed.entries.length, issues: parsed.issues });
 }
