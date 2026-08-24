@@ -17,9 +17,3 @@ export const LANGUAGES = [
 ] as const;
 
 export const TARGET_LANGUAGES = LANGUAGES.filter(l=>l.code!=="auto");
-
-export function langLabel(code: string, t: (k:string)=>string){ 
-  const entry = LANGUAGES.find(l=>l.code===code);
-  if (!entry) return code;
-  return t(entry.labelKey);
-}

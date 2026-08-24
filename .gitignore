@@ -46,5 +46,8 @@ _tmp_*
 
 # Secrets / prompt interno
 PROMPT.md
-# Lock é opcional para lib/app; manter fora do repo para evitar churn
-package-lock.json
+# Artefatos do agente (planos, memórias) — não versionar
+.hermes/
+# Bun é o package manager. O bun.lock DEVE ser versionado (reprodutibilidade).
+# Variante binária legada, caso apareça:
+bun.lockb

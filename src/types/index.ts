@@ -27,7 +27,10 @@ export interface ParseIssue {
   severity: ParseSeverity;
   sequence?: number;
   message: string;
+  code?: string;
   line?: number;
+  // Optional interpolation vars for i18n rendering of `code`
+  [key: string]: string | number | undefined;
 }
 
 export interface ParseResult {

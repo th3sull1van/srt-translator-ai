@@ -1,7 +1,8 @@
-import * as React from "react";
-import { cn } from "@/lib/utils";
+import * as React from "react"
 
-type Gap = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+import { cn } from "@/lib/utils"
+
+type Gap = "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
 const gapMap: Record<Gap, string> = {
   xs: "gap-2",
   sm: "gap-3",
@@ -9,23 +10,37 @@ const gapMap: Record<Gap, string> = {
   lg: "gap-6",
   xl: "gap-8",
   "2xl": "gap-10",
-};
+}
 
-/**
- * Stack — layout vertical (flex col). Substitui className="flex flex-col gap-*".
- * Tailwind fica aqui dentro. Páginas usam <Stack gap="md"> em vez de className.
- */
+const alignMap = {
+  start: "items-start",
+  center: "items-center",
+  end: "items-end",
+  stretch: "items-stretch",
+} as const
+
+interface StackProps extends React.HTMLAttributes<HTMLElement> {
+  gap?: Gap
+  align?: keyof typeof alignMap
+  as?: React.ElementType
+}
+
 export function Stack({
   gap = "md",
   align,
-  className,
   as: Comp = "div",
+  className,
   ...props
-}: React.HTMLAttributes<HTMLElement> & { gap?: Gap; align?: "start"|"center"|"end"|"stretch"; as?: React.ElementType }) {
+}: StackProps) {
   return (
     <Comp
-      className={cn("flex flex-col", gapMap[gap], align && ({start:"items-start",center:"items-center",end:"items-end",stretch:"items-stretch"} as const)[align], className)}
+      className={cn(
+        "flex flex-col",
+        gapMap[gap],
+        align && alignMap[align],
+        className
+      )}
       {...props}
     />
-  );
+  )
 }

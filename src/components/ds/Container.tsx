@@ -1,9 +1,25 @@
-import * as React from "react";
-import { cn } from "@/lib/utils";
+import * as React from "react"
 
-/**
- * Container — largura máxima centralizada. Substitui "mx-auto max-w-7xl px-4".
- */
-export function Container({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("mx-auto max-w-7xl px-4", className)} {...props} />;
+import { cn } from "@/lib/utils"
+
+interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
+  size?: "default" | "wide" | "narrow"
+}
+
+export function Container({
+  size = "default",
+  className,
+  ...props
+}: ContainerProps) {
+  const sizeMap = {
+    narrow: "max-w-3xl",
+    default: "max-w-7xl",
+    wide: "max-w-[88rem]",
+  } as const
+  return (
+    <div
+      className={cn("mx-auto w-full px-4 sm:px-6", sizeMap[size], className)}
+      {...props}
+    />
+  )
 }

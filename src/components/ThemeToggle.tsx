@@ -1,38 +1,69 @@
-"use client";
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { useI18n } from "@/i18n/context";
+"use client"
 
-type Theme = "auto" | "light" | "dark";
+import { useEffect, useState } from "react"
+import { useTheme } from "next-themes"
+import { Monitor, Moon, Sun } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { useI18n } from "@/i18n/context"
+
+type Theme = "light" | "dark" | "system"
 
 export function ThemeToggle() {
-  const { t } = useI18n();
-  const [theme, setTheme] = useState<Theme>("auto");
-  const [mounted, setMounted] = useState(false);
+  const { t } = useI18n()
+  const { theme, setTheme, resolvedTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
-  useEffect(() => {
-    setMounted(true);
-    const stored = (localStorage.getItem("theme") as Theme | null) ?? "auto";
-    setTheme(stored);
-  }, []);
+  if (!mounted) {
+    return (
+      <Button variant="ghost" size="icon-sm" aria-label={t("theme.label")}>
+        <Sun aria-hidden />
+      </Button>
+    )
+  }
 
-  const cycle = () => {
-    const next: Theme = theme === "auto" ? "light" : theme === "light" ? "dark" : "auto";
-    setTheme(next);
-    if (next === "auto") localStorage.removeItem("theme");
-    else localStorage.setItem("theme", next);
-    window.dispatchEvent(new Event("theme-change"));
-  };
+  const current = (theme as Theme) ?? "system"
+  const label =
+    current === "system"
+      ? t("theme.auto")
+      : current === "light"
+        ? t("theme.light")
+        : t("theme.dark")
 
-  if (!mounted) return <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={t("theme.label")}>○</Button>;
-
-  const label = theme === "auto" ? t("theme.auto") : theme === "light" ? t("theme.light") : t("theme.dark");
-  const icon = theme === "auto" ? "◐" : theme === "light" ? "☀" : "☾";
+  const Icon = current === "dark" || resolvedTheme === "dark" ? Moon : Sun
+  // Show monitor glyph when in system mode (since Sun/Moon are just a current state)
+  const Glyph = current === "system" ? Monitor : Icon
 
   return (
-    <Button variant="ghost" size="sm" onClick={cycle} title={t("theme.title", { label })} aria-label={t("theme.current", { label })}>
-      <span aria-hidden>{icon}</span>
-      <span className="ml-1.5 hidden sm:inline text-xs">{label}</span>
-    </Button>
-  );
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          title={t("theme.title", { label })}
+          aria-label={t("theme.current", { label })}
+        >
+          <Glyph aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => setTheme("light")}>
+          <Sun aria-hidden /> {t("theme.light")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setTheme("dark")}>
+          <Moon aria-hidden /> {t("theme.dark")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setTheme("system")}>
+          <Monitor aria-hidden /> {t("theme.auto")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }

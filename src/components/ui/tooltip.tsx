@@ -1,37 +1,34 @@
-"use client";
-import * as React from "react";
-import * as TooltipPrimitive from "@radix-ui/react-tooltip";
-import { cn } from "@/lib/utils";
+"use client"
 
-const TooltipProvider = TooltipPrimitive.Provider;
-const TooltipRoot = TooltipPrimitive.Root;
-const TooltipTrigger = TooltipPrimitive.Trigger;
-const TooltipPortal = TooltipPrimitive.Portal;
-const TooltipContentPrimitive = TooltipPrimitive.Content;
+import * as React from "react"
+import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 
-export function Tooltip({ content, children, side="top", className }: { content: React.ReactNode; children: React.ReactNode; side?: "top"|"bottom"|"left"|"right"; className?: string }) {
-  return (
-    <TooltipProvider delayDuration={250}>
-      <TooltipRoot>
-        <TooltipTrigger asChild>{children}</TooltipTrigger>
-        <TooltipPortal>
-          <TooltipContentPrimitive
-            side={side}
-            sideOffset={6}
-            className={cn(
-              "z-50 w-72 max-w-[min(18rem,90vw)] rounded-xl border bg-popover px-3 py-2 text-xs leading-relaxed shadow-xl",
-              "bg-popover text-popover-foreground opacity-100 backdrop-blur-none",
-              "animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
-              className
-            )}
-            style={{ backgroundColor: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))" }}
-          >
-            {content}
-          </TooltipContentPrimitive>
-        </TooltipPortal>
-      </TooltipRoot>
-    </TooltipProvider>
-  );
-}
+import { cn } from "@/lib/utils"
 
-export { TooltipProvider, TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContentPrimitive as TooltipContent };
+const TooltipProvider = TooltipPrimitive.Provider
+const Tooltip = TooltipPrimitive.Root
+const TooltipTrigger = TooltipPrimitive.Trigger
+
+const TooltipContent = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
+>(({ className, sideOffset = 6, children, ...props }, ref) => (
+  <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Content
+      ref={ref}
+      sideOffset={sideOffset}
+      className={cn(
+        "z-50 max-w-[18rem] overflow-hidden rounded-md border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </TooltipPrimitive.Content>
+  </TooltipPrimitive.Portal>
+))
+TooltipContent.displayName = TooltipPrimitive.Content.displayName
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }

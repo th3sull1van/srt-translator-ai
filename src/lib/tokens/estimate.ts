@@ -10,6 +10,7 @@ export function estimateTokensForEntries(entries: { rawText: string }[]): number
   return entries.reduce((s,e)=> s + estimateTokens(e.rawText) + 4, 0);
 }
 
-export function formatApprox(n: number): string {
-  return "≈ " + n.toLocaleString("pt-BR") + " tokens";
+export function formatApprox(n: number, locale = "pt-BR"): string {
+  const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  return "≈ " + fmt.format(n);
 }

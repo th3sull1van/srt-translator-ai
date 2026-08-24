@@ -9,20 +9,20 @@ export class OpenAICompatibleProvider implements LLMProvider {
   async testConnection(): Promise<ConnectionResult> {
     const t0 = Date.now();
     try {
-      if (!this.baseUrl || !this.apiKey) return { ok:false, message: "Base URL ou API Key ausente." };
+      if (!this.baseUrl || !this.apiKey) return { ok:false, message: "Missing base URL or API Key." };
       const res = await fetch(`${this.base}/models`, {
         headers: { Authorization: `Bearer ${this.apiKey}` },
         signal: AbortSignal.timeout(8000),
       });
       const latencyMs = Date.now()-t0;
-      if (res.status===401||res.status===403) return { ok:false, message: "API Key inválida ou sem permissão.", latencyMs };
+      if (res.status===401||res.status===403) return { ok:false, message: "Invalid API Key or no permission.", latencyMs };
       if (!res.ok) {
         const txt = await res.text().catch(()=> "");
         return { ok:false, message: `Endpoint respondeu ${res.status}: ${txt.slice(0,200)}`, latencyMs };
       }
-      return { ok:true, message: "Conexão OK.", latencyMs };
+      return { ok:true, message: "Connection OK.", latencyMs };
     } catch (e:any) {
-      return { ok:false, message: e?.message?.includes("timeout") ? "Timeout ao conectar." : `Falha de conexão: ${e?.message}` };
+      return { ok:false, message: e?.message?.includes("timeout") ? "Connection timed out." : `Connection failed: ${e?.message}` };
     }
   }
 
@@ -66,7 +66,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
       // try to extract JSON block
       const m = content.match(/\{[\s\S]*\}/);
       if (m) try { parsed = JSON.parse(m[0]); } catch {}
-      if (!parsed) throw new Error("Resposta não é JSON válido: " + content.slice(0,500));
+      if (!parsed) throw new Error("Response is not valid JSON: " + content.slice(0,500));
     }
     const translations = Array.isArray(parsed.translations) ? parsed.translations : Array.isArray(parsed) ? parsed : [];
     const usage = data.usage ? { prompt_tokens: data.usage.prompt_tokens, completion_tokens: data.usage.completion_tokens, total_tokens: data.usage.total_tokens } : undefined;

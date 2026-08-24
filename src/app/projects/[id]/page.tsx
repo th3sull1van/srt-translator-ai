@@ -1,52 +1,142 @@
-"use client";
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { ProjectClient } from "./ProjectClient";
-import { formatDuration } from "@/lib/format";
-import { useI18n } from "@/i18n/context";
-import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+"use client"
 
-export default function ProjectPage(){
-  const { t, locale } = useI18n();
-  const router = useRouter();
-  const params = useParams<{ id: string }>();
-  const id = params.id;
-  const [project, setProject] = useState<any | null>(null);
-  const [subs, setSubs] = useState<any[] | null>(null);
-  const [sessions, setSessions] = useState<any[] | null>(null);
-  const [loading, setLoading] = useState(true);
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import { toast } from "sonner"
+import {
+  ArrowLeft,
+  Download,
+  FileDown,
+  Trash2,
+} from "lucide-react"
 
-  useEffect(()=>{
-    if (!id) return;
-    fetch(`/api/projects/${id}`).then(r=>r.json()).then(d=>{
-      if(d.project){ setProject(d.project); setSubs(d.subtitles ?? []); setSessions(d.sessions ?? []); }
-      else setProject(null);
-    }).catch(()=> setProject(null)).finally(()=> setLoading(false));
-  },[id]);
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { PageHeader } from "@/components/layout/page-header"
+import { ProjectClient } from "./ProjectClient"
+import { useI18n } from "@/i18n/context"
 
-  if(loading) return <div className="text-sm text-muted-foreground">{t("common.loading")}</div>;
-  if(!project) return <div className="text-sm text-muted-foreground">{t("projects.notFound")}</div>;
+export default function ProjectPage() {
+  const { t } = useI18n()
+  const router = useRouter()
+  const params = useParams<{ id: string }>()
+  const id = params.id
+  const [project, setProject] = useState<any | null>(null)
+  const [subs, setSubs] = useState<any[] | null>(null)
+  const [sessions, setSessions] = useState<any[] | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  const lastSession = sessions?.[sessions.length-1];
-  return <div>
-    <div className="mb-4 flex gap-2 flex-wrap">
-      <Link href="/"><Button variant="outline" size="sm">{t("projects.back")}</Button></Link>
-      <a href={`/api/projects/${id}/export`}><Button variant="outline" size="sm">{t("projects.exportSrt")}</Button></a>
-      <a href={`/api/projects/${id}/export?bom=1`}><Button variant="outline" size="sm">{t("projects.exportBOM")}</Button></a>
-      <Button variant="outline" size="sm" onClick={async()=>{
-        const name = project?.name ?? id;
-        const msg = locale==="en" ? `Delete project "${name}"? All subtitles and sessions will be removed.` : `Excluir projeto "${name}"? Todas as legendas e sessões serão removidas.`;
-        if(!confirm(msg)) return;
-        const r=await fetch(`/api/projects/${id}`, { method:"DELETE" });
-        if(!r.ok){ const d=await r.json().catch(()=>({})); alert(d.error ?? t("common.error")); return; }
-        router.push("/");
-      }} className="ml-auto gap-1.5 border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-3.5 w-3.5" aria-hidden />{t("common.delete")}</Button>
+  useEffect(() => {
+    if (!id) return
+    fetch(`/api/projects/${id}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.project) {
+          setProject(d.project)
+          setSubs(d.subtitles ?? [])
+          setSessions(d.sessions ?? [])
+        } else setProject(null)
+      })
+      .catch(() => setProject(null))
+      .finally(() => setLoading(false))
+  }, [id])
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-20 animate-pulse rounded-2xl border bg-muted/40" />
+        <div className="h-64 animate-pulse rounded-xl border bg-muted/40" />
+      </div>
+    )
+  }
+  if (!project) {
+    return (
+      <Card>
+        <CardContent className="p-10 text-center text-sm text-muted-foreground">
+          {t("projects.notFound")}
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const lastSession = sessions?.[sessions.length - 1]
+
+  const handleDelete = async () => {
+    const name = project?.name ?? id
+    if (!confirm(t("projects.confirmDelete", { name }))) return
+    const r = await fetch(`/api/projects/${id}`, { method: "DELETE" })
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}))
+      toast.error(d.error ?? t("common.error"))
+      return
+    }
+    toast.success(t("common.removed"))
+    router.push("/")
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/">
+            <ArrowLeft aria-hidden /> {t("projects.back")}
+          </Link>
+        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <Download aria-hidden /> {t("projects.exportSrt")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <a href={`/api/projects/${id}/export`}>
+                  <FileDown aria-hidden /> .srt (UTF-8)
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href={`/api/projects/${id}/export?bom=1`}>
+                  <FileDown aria-hidden /> .srt (UTF-8 BOM)
+                </a>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleDelete}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            <Trash2 aria-hidden /> {t("common.delete")}
+          </Button>
+        </div>
+      </div>
+
+      <PageHeader
+        eyebrow={t("projects.editor")}
+        title={project.name}
+      />
+
+      <ProjectClient
+        project={project}
+        subs={subs ?? []}
+        lastSession={lastSession}
+        sessions={sessions ?? []}
+      />
     </div>
-    <PageHeader title={project.name} description={`${project.sourceFilename} • ${project.sourceLang} → ${project.targetLang} • ${project.subtitleCount} legendas • duração ${formatDuration(project.duration)}`} />
-    <ProjectClient project={project} subs={subs ?? []} lastSession={lastSession} sessions={sessions ?? []} />
-  </div>;
+  )
 }

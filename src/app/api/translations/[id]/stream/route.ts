@@ -14,6 +14,8 @@ export async function GET(_req:Request, { params }: { params: Promise<{id:string
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch {}
       };
       let lastStatus="";
+      let lastElapsedMs: number | null = null;
+      const TERMINAL = ["COMPLETED","CANCELLED","FAILED","NEEDS_REVIEW"];
       interval=setInterval(async ()=>{
         try {
           const db=getDb();
@@ -27,7 +29,18 @@ export async function GET(_req:Request, { params }: { params: Promise<{id:string
           const total=batches.length;
           const tokenUsage = session.tokenUsage ? JSON.parse(session.tokenUsage as any) : null;
           const totalTokens = tokenUsage ? (tokenUsage.input ?? 0) + (tokenUsage.output ?? 0) : 0;
-          const elapsedMs = session.startedAt ? Date.now() - new Date(session.startedAt as string).getTime() : null;
+          const elapsedMs =
+            session.completedAt
+              ? new Date(session.completedAt as string).getTime() -
+                new Date(session.startedAt as string).getTime()
+              : session.startedAt
+                ? Date.now() - new Date(session.startedAt as string).getTime()
+                : null;
+          // If terminal, freeze elapsed at the value captured on transition and close stream
+          if (TERMINAL.includes(session.status)) {
+            if (lastElapsedMs == null && elapsedMs != null) lastElapsedMs = elapsedMs;
+          }
+          const outElapsed = TERMINAL.includes(session.status) && lastElapsedMs != null ? lastElapsedMs : elapsedMs;
           // Avg batch latency from completed batches
           const latencies = batches.filter((b:any)=> b.latency != null).map((b:any)=> b.latency as number);
           const avgLatencyMs = latencies.length ? Math.round(latencies.reduce((a:number,b:number)=>a+b,0)/latencies.length) : null;
@@ -64,7 +77,7 @@ export async function GET(_req:Request, { params }: { params: Promise<{id:string
             progress: session.progress ? JSON.parse(session.progress as any):null,
             tokenUsage,
             totalTokens,
-            elapsedMs,
+            elapsedMs: outElapsed,
             tokensPerSecond,
             avgLatencyMs,
             batchElapsedMs,
@@ -75,7 +88,7 @@ export async function GET(_req:Request, { params }: { params: Promise<{id:string
           };
           send(payload);
           lastStatus=session.status;
-          if (["COMPLETED","CANCELLED"].includes(session.status)) {
+          if (TERMINAL.includes(session.status)) {
             setTimeout(()=> { if (interval) clearInterval(interval); if(!closed) try{controller.close();}catch{} }, 5000);
           }
         } catch(e:any){ send({ type:"error", message:e.message }); }

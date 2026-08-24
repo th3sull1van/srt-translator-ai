@@ -21,7 +21,7 @@ export async function POST(req:Request){
     Object.keys(next).forEach(k => (next as any)[k] === undefined && delete (next as any)[k]);
     await db.update(projects).set({ settings: JSON.stringify(next), updatedAt: new Date().toISOString() }).where(eq(projects.id, projectId)).run();
   } catch {}
-  // Auto name: Sessão #N
+  // Auto name: Session #N
   const existingSessions = await db.select().from(translationSessions).where(eq(translationSessions.projectId, projectId)).all() as any[];
   const sessionName = name?.trim() || `Sessão #${existingSessions.length + 1}`;
   const sessionId=nanoid(10);

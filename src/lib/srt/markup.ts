@@ -1,17 +1,17 @@
 export type Segment = { type: "tag" | "text"; value: string };
 
-// Tags SRT/ASS/HTML que são formatação — preservadas como tags
+// SRT/ASS/HTML tags that are formatting — preserved as tags
 const TAG_RE = /(<\/?[a-zA-Z][^>]*>)/g;
 const SIMPLE_TAGS = new Set(["i","b","u","font","c","ruby","rt"]);
 
 // ——— Placeholders ———
-// Trechos que NÃO são linguagem natural e devem voltar idênticos:
+// Snippets that are NOT natural language and must come back identical:
 //  {an8} / {\an1} / {\pos(…)}  (ASS override), {{var}}, {0}, {count}, %s / %d etc.
-// O LLM tende a quebrar/traduzir esses marcadores — então substituímos por sentinelas
-// antes de enviar e restauramos depois.
-const ASS_PLACEHOLDER_RE = /\{[^}]*\}/g;            // {an8}, {\an1}, {\pos(10,20)} — qualquer {…}
-const TEMPLATE_PLACEHOLDER_RE = /\{\{[^}]*\}\}/g; // {{var}}
-const CURLY_PLACEHOLDER_RE = /\{[^}\n]{0,20}\}/g;  // fallback curto: {0}, {count} (evita pegar frases)
+// The LLM tends to break or translate these markers — so we replace them with sentinels
+// before sending and restore them afterwards.
+const ASS_PLACEHOLDER_RE = /{[^}]*}/g;            // {an8}, {\an1}, {\pos(10,20)} — any {…}
+const TEMPLATE_PLACEHOLDER_RE = /{{[^}]*}}/g; // {{var}}
+const CURLY_PLACEHOLDER_RE = /{[^}\n]{0,20}}/g;  // short fallback: {0}, {count} (avoids grabbing sentences)
 const PRINTF_RE = /%(?:\d+\$)?[sdif]/g;              // %s, %d, %1$s
 
 type Placeholder = { sentinel: string; original: string };
@@ -22,7 +22,7 @@ function extractPlaceholders(text: string): { safe: string; map: Placeholder[] }
   const sentinel = () => `⟦PH_${idx++}⟧`;
   let safe = text;
 
-  // Ordem: {{ }} antes de { }, para não quebrar {{x}} em duas
+  // Order: {{ }} before { }, so we don't break {{x}} into two
   const patterns: RegExp[] = [TEMPLATE_PLACEHOLDER_RE, ASS_PLACEHOLDER_RE, PRINTF_RE];
 
   for (const re of patterns) {
@@ -43,7 +43,7 @@ function restorePlaceholders(text: string, map: Placeholder[]): string {
   return out;
 }
 
-// Re-export para uso no runner/prompt (útil para testes)
+// Re-export for use in runner/prompt (useful for tests)
 export { extractPlaceholders, restorePlaceholders };
 
 export function splitMarkup(input: string): Segment[] {
@@ -104,8 +104,8 @@ export function hasTags(text:string){ return /<[a-zA-Z][^>]*>/.test(text); }
 export function hasMusic(text:string){ return text.includes("♪") || text.includes("♫"); }
 export function hasSDH(text:string){ return /\[[^\]]+\]|\([^)]+\)/.test(text); }
 
-// Helpers para uso no runner: prepara o texto que vai ao LLM substituindo placeholders
-// por sentinelas; o prompt instrui que ⟦PH_n⟧ e tags HTML devem ser preservadas.
+// Helpers for the runner: prepares the text sent to the LLM by replacing placeholders
+// with sentinels; the prompt instructs that ⟦PH_n⟧ and HTML tags must be preserved.
 export function prepareForTranslation(rawText: string): { textForLLM: string; placeholders: Placeholder[] } {
   const { safe, map } = extractPlaceholders(rawText);
   return { textForLLM: safe, placeholders: map };

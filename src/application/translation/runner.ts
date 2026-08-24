@@ -87,7 +87,7 @@ async function runLoop(sessionId: string){
     const endIdx = allSubs.findIndex((s:any)=> s.id===ids[ids.length-1]);
     const { before, after } = buildContext(allSubs as any, startIdx, endIdx, ctxCfg);
 
-    // Placeholders como {an8} são substituídos por sentinelas para não quebrarem na tradução
+    // Placeholders like {an8} are replaced by sentinels so they don't break during translation
     const prepared = new Map<string, ReturnType<typeof prepareForTranslation>>();
     for (const e of batchEntries) prepared.set(e.id, prepareForTranslation(e.rawText));
     const llmReq = {
@@ -165,7 +165,7 @@ async function runLoop(sessionId: string){
         const finalText = rebuildWithTranslation(orig.rawText, restored);
         await db.update(subtitles).set({ translatedText: finalText, status:"TRANSLATED", updatedAt: new Date().toISOString() }).where(eq(subtitles.id, t.id)).run();
         
-        // Sincroniza allSubs em memória para que os próximos lotes recebam contextBefore traduzido
+        // Keep allSubs in memory in sync so subsequent batches receive translated contextBefore
         const memSub = allSubs.find((s:any)=> s.id === t.id);
         if (memSub) {
           memSub.translatedText = finalText;

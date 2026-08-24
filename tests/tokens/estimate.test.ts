@@ -13,7 +13,9 @@ describe("Token & Cost Estimation", () => {
   });
 
   it("should format approximate tokens in pt-BR locale", () => {
-    expect(formatApprox(1200)).toBe("≈ 1.200 tokens");
+    // The formatter is locale-aware and pure (no suffix); the UI appends the unit.
+    expect(formatApprox(1200)).toBe("≈ 1.200");
+    expect(formatApprox(1200, "en-US")).toBe("≈ 1,200");
   });
 
   it("should estimate cost correctly based on pricing per million", () => {

@@ -6,7 +6,7 @@ import { OpenAICompatibleProvider } from "./openai-compatible";
 export async function getProviderInstance(providerId: string) {
   const db = getDb();
   const [row] = await db.select().from(providers).where(eq(providers.id, providerId)).all();
-  if (!row) throw new Error("Provider não encontrado");
+  if (!row) throw new Error("Provider not found");
   return new OpenAICompatibleProvider(row.baseUrl, row.apiKey, row.defaultModel);
 }
 export async function getProviderRow(providerId: string) {
