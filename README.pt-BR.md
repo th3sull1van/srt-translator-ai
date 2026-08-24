@@ -1,5 +1,7 @@
 # Tradutor de Legendas SRT com IA
 
+[**English**](README.md) • [**Português (Brasil)**](README.pt-BR.md)
+
 Tradução inteligente de arquivos `.srt` com modelos via APIs **OpenAI-compatible** (OpenAI, Groq, Together, LM Studio, etc.).
 
 Pipeline determinística — o LLM nunca reconstrói o SRT:
@@ -29,11 +31,11 @@ Next.js 16 · React 19 · Tailwind v4 + shadcn/ui · SQLite (node:sqlite) + Driz
 ## Como rodar
 
 ```bash
-npm install --cache .\_npmcache --ignore-scripts   # workaround para EPERM do AV/cache no Windows
-npm run dev   # http://localhost:3000 (Next 16 Turbopack)
+bun install   # bun.lock é a fonte de verdade (versionado)
+bun run dev   # http://localhost:3000 (Next 16 Turbopack)
 ```
 
-Se o `npm install` falhar com `EPERM` em `npm-cache/_cacache/tmp`, use sempre `--cache .\_npmcache` ou adicione exceção do antivírus para `npm-cache`.
+> **Nota de runtime:** `next dev`/`next build` ainda rodam no runtime Node (Next.js 16 não tem runtime Bun estável). O Bun é o package manager e executa todos os scripts que não são o Next (`vitest`, `tsx`, `drizzle-kit`, smoke).
 
 ## Configuração
 
@@ -45,13 +47,13 @@ API Keys ficam só no servidor, mascaradas na UI (`sk-••••…1234`), nun
 ## Scripts
 
 ```bash
-npm run dev        # dev (Turbopack)
-npm run build      # build de produção
-npm run start      # serve produção
-npm run lint       # eslint
-npm test           # executa suíte de testes com vitest
-npm run db:generate # drizzle-kit generate
-npm run db:migrate  # tsx src/db/migrate.ts (tabelas são criadas via CREATE TABLE IF NOT EXISTS no primeiro acesso)
+bun run dev        # dev (Turbopack)
+bun run build      # build de produção
+bun run start      # serve produção
+bun run lint       # eslint
+bun test           # executa suíte de testes com vitest
+bun run db:generate # drizzle-kit generate
+bun run db:migrate  # tsx src/db/migrate.ts (tabelas são criadas via CREATE TABLE IF NOT EXISTS no primeiro acesso)
 ```
 
 ## Estrutura
